@@ -17,4 +17,4 @@ Or if you want a click to run the applet
 
 [image]
 
-This applet runs on Windows, Linux and macOS. No warranty or support, provided as is and you as the end user are responsible for any damage done to your device from misuse!
+This Python applet runs on Windows, Linux and macOS, packaged applet is Linux only! No warranty or support, provided as is and you as the end user are responsible for any damage done to your device from misuse!
