@@ -5,6 +5,7 @@ import queue
 import shlex
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -18,6 +19,23 @@ IMAGES = [("Images", "*.img *.bin"), ("All files", "*")]
 LIGHT = ("#f6f7f9", "#ffffff", "#e9ebf0", "#dde0e8", "#1b1f27", "#8a909c", "#4f6bed")
 DARK = ("#14161b", "#1d2027", "#282c36", "#343946", "#e8eaf0", "#737a89", "#5b77f5")
 FONT = {"nt": "Segoe UI"}.get(os.name, "Helvetica")
+# Set only inside a packaged executable
+BUNDLED = (os.path.join(sys._MEIPASS, "platform-tools")
+           if getattr(sys, "frozen", False) else None)
+
+
+def child_env(exe):
+    """Undo PyInstaller's library path change for adb and fastboot."""
+    env = os.environ.copy()
+    if BUNDLED and os.name != "nt":
+        original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+        env.pop("LD_LIBRARY_PATH", None)
+        if original is not None:
+            env["LD_LIBRARY_PATH"] = original
+        if exe.startswith(BUNDLED):  # libraries unpacked next to the app
+            env["LD_LIBRARY_PATH"] = sys._MEIPASS
+    return env
+
 
 class App(tk.Tk):
     def __init__(self):
@@ -303,7 +321,11 @@ class App(tk.Tk):
     def run(self, tool, args, use_serial=True):
         if self.proc:
             return messagebox.showinfo("Busy", "Wait for the current command or press Stop.")
-        exe = shutil.which(tool, path=self.tools_dir.get() or None)
+        # chosen folder first, then the bundled copy, then PATH
+        folder = self.tools_dir.get() or BUNDLED
+        exe = shutil.which(tool, path=folder) if folder else None
+        if not exe and not self.tools_dir.get():
+            exe = shutil.which(tool)
         if not exe:
             return messagebox.showerror(
                 "Not found", f"{tool} not found. Install Android platform-tools "
@@ -313,7 +335,7 @@ class App(tk.Tk):
         self.output.put(f"\n$ {shlex.join([tool] + cmd[1:])}\n")
         try:
             self.proc = subprocess.Popen(
-                cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, env=child_env(exe),
                 stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except OSError as e:
@@ -364,7 +386,18 @@ class App(tk.Tk):
         if self.safe_to_kill():
             if self.proc:
                 self.proc.terminate()
+            self.stop_bundled_adb()
             self.destroy()
+
+    def stop_bundled_adb(self):
+        # A running adb server would keep the temporary unpack folder locked.
+        exe = shutil.which("adb", path=BUNDLED) if BUNDLED else None
+        if exe:
+            try:
+                subprocess.run([exe, "kill-server"], timeout=5, env=child_env(exe),
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except (OSError, subprocess.TimeoutExpired):
+                pass
 
 
 if __name__ == "__main__":
