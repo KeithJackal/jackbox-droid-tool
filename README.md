@@ -1,0 +1,16 @@
+Simple Python based GUI tool for both `Fastboot` and `ADB`. Was built as an experiment for self use to speed up my own workflow.
+
+# Requirements
+- Python3
+- Tkinter (`sudo apt install python3-tk`)
+- Platform-tools
+- Whatever USB drivers you need (Google USB driver package recommended)
+
+# Setup guide
+1. Ensure Python and Tkinter are installed and working
+2. Run from terminal `python3 ~/path/to/file/droid_tool.py` 
+3. Set your `platform-tools` path and test whether it can communicate
+
+[image]
+
+This applet runs on Windows, Linux and macOS. No warranty or support, provided as is and you as the end user are responsible for any damage done to your device from misuse!
