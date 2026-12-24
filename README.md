@@ -7,7 +7,7 @@ Simple Python based GUI tool for both `Fastboot` and `ADB`. Was built as an expe
 - Whatever USB drivers you need (Google USB driver package recommended)
 
 Or if you want a click to run the applet
--# x86_64 Linux only!
+- x86_64 Linux only!
 - `glibc 2.39` or newer
 
 # Setup guide
