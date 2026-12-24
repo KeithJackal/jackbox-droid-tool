@@ -6,6 +6,10 @@ Simple Python based GUI tool for both `Fastboot` and `ADB`. Was built as an expe
 - Platform-tools
 - Whatever USB drivers you need (Google USB driver package recommended)
 
+Or if you want a click to run the applet
+-# x86_64 Linux only!
+- `glibc 2.39` or newer
+
 # Setup guide
 1. Ensure Python and Tkinter are installed and working
 2. Run from terminal `python3 ~/path/to/file/droid_tool.py` 
