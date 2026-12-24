@@ -14,24 +14,31 @@ PARTITIONS = ["boot", "init_boot", "vendor_boot", "recovery", "dtbo", "vbmeta",
               "vbmeta_system", "system", "vendor", "product", "super",
               "userdata", "cache", "logo"]
 IMAGES = [("Images", "*.img *.bin"), ("All files", "*")]
-# background, field, button, hover, text, disabled text, accent
-LIGHT = ("#f0f0f0", "#ffffff", "#e1e1e1", "#d0d0d0", "#111111", "#888888", "#3470c0")
-DARK = ("#1e1e1e", "#2a2a2a", "#383838", "#484848", "#e6e6e6", "#777777", "#3d7ab8")
-
+# background, field, button, hover, text, muted text, accent
+LIGHT = ("#f6f7f9", "#ffffff", "#e9ebf0", "#dde0e8", "#1b1f27", "#8a909c", "#4f6bed")
+DARK = ("#14161b", "#1d2027", "#282c36", "#343946", "#e8eaf0", "#737a89", "#5b77f5")
+FONT = {"nt": "Segoe UI"}.get(os.name, "Helvetica")
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("ADB / Fastboot Tool")
-        self.geometry("820x680")
+        self.geometry("920x740")
+        self.minsize(820, 620)
         self.proc = None
         self.output = queue.Queue()
         self.serial = tk.StringVar()
         self.tools_dir = tk.StringVar()
         self.buttons = []
-        self.dark = tk.BooleanVar(value=False)
+        self.dark = tk.BooleanVar(value=True)
 
-        top = ttk.Frame(self, padding=8)
+        head = ttk.Frame(self, padding=(16, 14, 16, 0))
+        head.pack(fill="x")
+        ttk.Label(head, text="ADB / Fastboot", style="Title.TLabel").pack(side="left")
+        ttk.Checkbutton(head, text="Dark mode", variable=self.dark,
+                        command=self.apply_theme).pack(side="right")
+
+        top = ttk.Frame(self, padding=(13, 10))
         top.pack(fill="x")
         ttk.Label(top, text="Serial (blank = auto):").pack(side="left")
         ttk.Entry(top, textvariable=self.serial, width=22).pack(side="left", padx=4)
@@ -40,12 +47,12 @@ class App(tk.Tk):
         ttk.Button(top, text="platform-tools folder…", command=self.pick_tools).pack(side="right")
 
         tabs = ttk.Notebook(self)
-        tabs.pack(fill="x", padx=8)
+        tabs.pack(fill="x", padx=16)
         self.build_fastboot(tabs)
         self.build_adb(tabs)
 
         custom = ttk.LabelFrame(self, text="Custom arguments", padding=6)
-        custom.pack(fill="x", padx=8, pady=6)
+        custom.pack(fill="x", padx=16, pady=10)
         self.tool = tk.StringVar(value="adb")
         ttk.Combobox(custom, textvariable=self.tool, values=["adb", "fastboot"],
                      state="readonly", width=9).pack(side="left")
@@ -54,19 +61,18 @@ class App(tk.Tk):
         self.args.bind("<Return>", lambda e: self.run_custom())
         self.button(custom, "Run", self.run_custom)
 
-        bar = ttk.Frame(self, padding=(8, 0))
+        bar = ttk.Frame(self, padding=(16, 0))
         bar.pack(fill="x")
         ttk.Button(bar, text="Stop", command=self.stop).pack(side="left")
         ttk.Button(bar, text="Clear log",
                    command=lambda: self.log.delete("1.0", "end")).pack(side="left", padx=4)
         ttk.Button(bar, text="Export log…", command=self.export_log).pack(side="left")
-        ttk.Checkbutton(bar, text="Dark mode", variable=self.dark,
-                        command=self.apply_theme).pack(side="left", padx=12)
         self.status = ttk.Label(bar, text="Ready")
         self.status.pack(side="right")
 
-        self.log = scrolledtext.ScrolledText(self, height=12, font="TkFixedFont")
-        self.log.pack(fill="both", expand=True, padx=8, pady=8)
+        self.log = scrolledtext.ScrolledText(self, height=10, font="TkFixedFont",
+                                             relief="flat", borderwidth=0, padx=10, pady=8)
+        self.log.pack(fill="both", expand=True, padx=16, pady=(8, 16))
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.apply_theme()
         self.after(100, self.drain)
@@ -78,18 +84,35 @@ class App(tk.Tk):
         style.theme_use("clam")  # native themes ignore most color settings
         self.configure(bg=bg)
         style.configure(".", background=bg, foreground=fg, fieldbackground=field,
-                        bordercolor=hover, lightcolor=bg, darkcolor=bg,
-                        troughcolor=field, insertcolor=fg, arrowcolor=fg,
+                        bordercolor=btn, lightcolor=bg, darkcolor=bg,
+                        troughcolor=bg, insertcolor=fg, arrowcolor=fg, font=(FONT, 10),
                         selectbackground=accent, selectforeground="#ffffff")
         style.map(".", foreground=[("disabled", off)])
-        style.configure("TButton", background=btn)
-        style.map("TButton", background=[("disabled", bg), ("active", hover)])
-        style.configure("TCombobox", background=btn)
+        style.configure("Title.TLabel", font=(FONT, 18, "bold"))
+        for name, base, over, text in [("TButton", btn, hover, fg),
+                                       ("Accent.TButton", accent, "#3d56c9", "#ffffff"),
+                                       ("Danger.TButton", "#c93c4b", "#a82f3c", "#ffffff")]:
+            style.configure(name, background=base, foreground=text, borderwidth=0,
+                            lightcolor=base, darkcolor=base, bordercolor=base,
+                            focuscolor=text, padding=(14, 7))
+            style.map(name, background=[("disabled", btn), ("active", over)],
+                      foreground=[("disabled", off)],
+                      lightcolor=[("disabled", btn), ("active", over)],
+                      darkcolor=[("disabled", btn), ("active", over)])
+        for name in ("TEntry", "TCombobox"):
+            style.configure(name, padding=6, lightcolor=field, darkcolor=field,
+                            bordercolor=hover)
+            style.map(name, bordercolor=[("focus", accent)])
         style.map("TCombobox", fieldbackground=[("readonly", field)],
                   foreground=[("readonly", fg)], background=[("active", hover)],
                   selectbackground=[("readonly", field)], selectforeground=[("readonly", fg)])
-        style.configure("TNotebook.Tab", background=btn, padding=(10, 3))
-        style.map("TNotebook.Tab", background=[("selected", bg), ("active", hover)])
+        # tabs become a sidebar
+        style.configure("TNotebook", tabposition="wn", borderwidth=0, tabmargins=0)
+        style.configure("TNotebook.Tab", background=bg, borderwidth=0, width=11,
+                        padding=(14, 10), lightcolor=bg, bordercolor=bg)
+        style.map("TNotebook.Tab", background=[("selected", accent), ("active", hover)],
+                  foreground=[("selected", "#ffffff")],
+                  lightcolor=[("selected", accent)])
         style.configure("TCheckbutton", indicatorbackground=field, indicatorforeground=fg)
         style.map("TCheckbutton", background=[("active", bg)])
         self.log.config(bg=field, fg=fg, insertbackground=fg,
@@ -145,7 +168,7 @@ class App(tk.Tk):
         return var
 
     def build_fastboot(self, tabs):
-        f = ttk.Frame(tabs, padding=8)
+        f = ttk.Frame(tabs, padding=(18, 12))
         tabs.add(f, text="Fastboot")
         f.columnconfigure(1, weight=1)
 
@@ -160,9 +183,9 @@ class App(tk.Tk):
         self.image = self.file_row(f, 1, "Image file:", IMAGES)
         ttk.Checkbutton(f, text="--disable-verity --disable-verification (for vbmeta)",
                         variable=self.no_verity).grid(row=2, column=1, columnspan=3, sticky="w")
-        self.button(f, "Flash", self.flash, row=3, column=1)
+        self.button(f, "Flash", self.flash, row=3, column=1).configure(style="Accent.TButton")
         self.button(f, "Boot image (no flash)", self.boot, row=3, column=3)
-        self.button(f, "Erase partition", self.erase, row=3, column=4)
+        self.button(f, "Erase partition", self.erase, row=3, column=4).configure(style="Danger.TButton")
 
         g = ttk.Frame(f)
         g.grid(row=4, column=0, columnspan=5, sticky="w", pady=(8, 0))
@@ -173,7 +196,7 @@ class App(tk.Tk):
             self.button(g, text, lambda a=args: self.run("fastboot", a))
 
     def build_adb(self, tabs):
-        f = ttk.Frame(tabs, padding=8)
+        f = ttk.Frame(tabs, padding=(18, 12))
         tabs.add(f, text="ADB")
         f.columnconfigure(1, weight=1)
 
